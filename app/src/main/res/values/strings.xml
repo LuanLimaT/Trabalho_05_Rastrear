@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Rastreador de Trajeto</string>
+    <string name="titulo_rastrear">Rastrear</string>
+    <string name="titulo_mapa">Mapa</string>
+</resources>

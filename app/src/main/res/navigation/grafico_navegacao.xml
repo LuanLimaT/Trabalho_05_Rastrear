@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/grafico_navegacao"
+    app:startDestination="@id/rastreamentoFragment">
+
+    <fragment
+        android:id="@+id/rastreamentoFragment"
+        android:name="br.edu.ifto.rastreador.view.RastreamentoFragment"
+        android:label="@string/titulo_rastrear"
+        tools:layout="@layout/fragment_rastreamento" />
+
+    <fragment
+        android:id="@+id/mapaFragment"
+        android:name="br.edu.ifto.rastreador.view.MapaFragment"
+        android:label="@string/titulo_mapa"
+        tools:layout="@layout/fragment_mapa" />
+
+</navigation>

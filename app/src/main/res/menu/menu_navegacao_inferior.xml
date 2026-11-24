@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/rastreamentoFragment"
+        android:icon="@drawable/ic_rastrear"
+        android:title="@string/titulo_rastrear" />
+    <item
+        android:id="@+id/mapaFragment"
+        android:icon="@drawable/ic_mapa"
+        android:title="@string/titulo_mapa" />
+</menu>
