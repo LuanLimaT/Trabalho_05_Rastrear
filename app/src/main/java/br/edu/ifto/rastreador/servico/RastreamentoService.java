@@ -70,14 +70,6 @@ public class RastreamentoService extends Service {
     }
 
     @Override
-    public void onTaskRemoved(Intent rootIntent) {
-        super.onTaskRemoved(rootIntent);
-        Log.i(TAG, "onTaskRemoved: app removido das recentes, parando Service");
-        repositorio.limparTrajeto();
-        stopSelf();
-    }
-
-    @Override
     public void onDestroy() {
         super.onDestroy();
         Log.i(TAG, "onDestroy: Service destruído");

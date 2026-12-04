@@ -73,10 +73,7 @@ public class RastreamentoFragment extends Fragment {
             }
         });
 
-        btnParar.setOnClickListener(v -> {
-            pararServico();
-            viewModel.limparTrajeto();
-        });
+        btnParar.setOnClickListener(v -> pararServico());
     }
 
     private void iniciarServico() {
