@@ -22,6 +22,8 @@ import java.util.concurrent.Executors;
 
 import br.edu.ifto.rastreador.model.PontoTrajeto;
 
+// Singleton que armazena os pontos do trajeto e persiste em JSON.
+// E o "unico dono da verdade": Service e ViewModels acessam a mesma instancia.
 public class TrajetoRepositorio {
 
     private static final String TAG = "TrajetoRepositorio";
@@ -30,15 +32,25 @@ public class TrajetoRepositorio {
     private static TrajetoRepositorio instancia;
 
     private final File arquivo;
+    // Thread pool com 1 thread: garante que as escritas no arquivo acontecem em ordem,
+    // sem bloquear a thread principal (que cuida da UI).
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    // Handler para postar acoes na thread principal a partir de threads de background.
     private final Handler threadPrincipal = new Handler(Looper.getMainLooper());
 
+    // Lista interna mutavel — a "fonte da verdade" dos pontos.
     private final List<PontoTrajeto> lista = new ArrayList<>();
 
+    // LiveData que os ViewModels observam. Toda vez que a lista muda,
+    // os Fragments sao notificados automaticamente.
     private final MutableLiveData<List<PontoTrajeto>> pontos = new MutableLiveData<>();
 
+    // Indica se o Service esta rodando. Usado para mudar status e botoes na UI.
     private final MutableLiveData<Boolean> rastreando = new MutableLiveData<>(false);
 
+    // synchronized evita que duas threads criem duas instancias ao mesmo tempo.
+    // getApplicationContext() garante que o Context nao vaza
+    // (Activity pode ser destruida, Application vive enquanto o app existir).
     public static synchronized TrajetoRepositorio getInstancia(Context context) {
         if (instancia == null)
             instancia = new TrajetoRepositorio(context.getApplicationContext());
@@ -47,9 +59,11 @@ public class TrajetoRepositorio {
 
     private TrajetoRepositorio(Context context) {
         arquivo = new File(context.getFilesDir(), NOME_ARQUIVO);
+        // Carrega pontos do arquivo ao iniciar, para que o trajeto obreviva ao fechamento do app.
         carregarDoArquivo();
     }
 
+    // Retorna LiveData (somente leitura),os ViewModels podem observar mas nao alterar diretamente.
     public LiveData<List<PontoTrajeto>> getPontos() {
         return pontos;
     }
@@ -58,6 +72,7 @@ public class TrajetoRepositorio {
         return rastreando;
     }
 
+    // Chamado pelo GPS do Service a cada nova posicao capturada.
     public void adicionarPonto(double latitude, double longitude) {
         PontoTrajeto ponto = new PontoTrajeto(latitude, longitude, System.currentTimeMillis());
         lista.add(ponto);
@@ -66,6 +81,8 @@ public class TrajetoRepositorio {
         publicarESalvar();
     }
 
+    // Chamado no onStartCommand: limpa o trajeto anterior e marca como rastreando.
+    // Cada "Iniciar" comeca do zero.
     public void iniciarNovoTrajeto() {
         lista.clear();
         rastreando.setValue(true);
@@ -81,10 +98,14 @@ public class TrajetoRepositorio {
         publicarESalvar();
     }
 
+    // Le o arquivo JSON em background e posta o resultado na thread principal.
+    // Feito no construtor para restaurar o trajeto salvo anteriormente.
     private void carregarDoArquivo() {
         executor.execute(() -> {
             List<PontoTrajeto> lidos = lerArquivo();
 
+            // threadPrincipal.post() porque setValue() do LiveData
+            // so pode ser chamado na main thread.
             threadPrincipal.post(() -> {
                 lista.addAll(0, lidos);
                 pontos.setValue(new ArrayList<>(lista));
@@ -92,9 +113,14 @@ public class TrajetoRepositorio {
         });
     }
 
+    // Publica os pontos no LiveData e salva em arquivo.
+    // new ArrayList<>(lista) cria uma copia para o LiveData nao apontar
+    // para a mesma referencia da lista interna (evita bugs de concorrencia).
     private void publicarESalvar() {
         pontos.setValue(new ArrayList<>(lista));
 
+        // Converte para JSON na main thread (rapido) e grava no arquivo
+        // em background (I/O lento).
         String json = paraJson(lista);
         executor.execute(() -> {
             try (FileWriter escritor = new FileWriter(arquivo)) {

@@ -11,14 +11,20 @@ import java.util.List;
 import br.edu.ifto.rastreador.model.PontoTrajeto;
 import br.edu.ifto.rastreador.repositorio.TrajetoRepositorio;
 
+// ViewModel do MapaFragment. Alem de expor os dados do repositorio,
+// guarda a posicao/zoom do mapa para restaurar apos rotacao de tela.
+// (O MapView perde o estado quando o Fragment e recriado.)
 public class MapaViewModel extends AndroidViewModel {
 
     private final TrajetoRepositorio repositorio;
 
+    // Estado do mapa preservado entre recriacoes do Fragment.
     private double centroLatitude = 0;
     private double centroLongitude = 0;
-    private double zoom = 3;
+    private double zoom = 3;  // zoom inicial bem afastado
 
+    // Evita enquadrar o caminho toda vez que o LiveData emite.
+    // So enquadra na primeira vez; depois o usuario navega livremente.
     private boolean jaCentralizou = false;
 
     public MapaViewModel(@NonNull Application application) {
@@ -34,6 +40,7 @@ public class MapaViewModel extends AndroidViewModel {
         return repositorio.getRastreando();
     }
 
+    // Chamado no onPause do Fragment: salva onde o usuario estava olhando.
     public void salvarPosicaoDoMapa(double latitude, double longitude, double zoom) {
         this.centroLatitude = latitude;
         this.centroLongitude = longitude;
